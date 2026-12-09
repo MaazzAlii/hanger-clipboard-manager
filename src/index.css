@@ -14,18 +14,23 @@
   }
 
   .dark {
-    --bg-canvas: #070d1a;
-    --bg-surface: rgba(15, 23, 42, 0.72);
-    --bg-card: #0f172a;
-    --border-subtle: rgba(56, 189, 248, 0.16);
+    --bg-canvas: #09071a;
+    --bg-surface: rgba(20, 17, 46, 0.72);
+    --bg-card: rgba(24, 21, 56, 0.88);
+    --border-subtle: rgba(167, 139, 250, 0.24);
     --text-primary: #f8fafc;
-    --text-secondary: #94a3b8;
-    --cord-color: #475569;
+    --text-secondary: #cbd5e1;
+    --cord-color: #a78bfa;
   }
 
   body {
     margin: 0;
     background-color: var(--bg-canvas);
+    background-image:
+      radial-gradient(circle at 12% 18%, rgba(139, 92, 246, 0.22), transparent 42%),
+      radial-gradient(circle at 88% 12%, rgba(6, 182, 212, 0.18), transparent 38%),
+      radial-gradient(circle at 50% 90%, rgba(244, 114, 182, 0.14), transparent 45%);
+    background-attachment: fixed;
     color: var(--text-primary);
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     -webkit-font-smoothing: antialiased;
