@@ -14,14 +14,16 @@
       {
         "label": "main",
         "title": "Hanger Clipboard",
-        "width": 960,
-        "height": 340,
+        "width": 1160,
+        "height": 720,
+        "minWidth": 820,
+        "minHeight": 520,
         "resizable": true,
-        "decorations": false,
-        "transparent": true,
-        "alwaysOnTop": true,
-        "skipTaskbar": true,
-        "visible": false
+        "decorations": true,
+        "transparent": false,
+        "alwaysOnTop": false,
+        "skipTaskbar": false,
+        "visible": true
       }
     ],
     "security": {
