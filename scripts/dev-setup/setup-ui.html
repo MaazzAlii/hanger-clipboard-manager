@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>HangerClipboard — Dev Environment Setup</title>
+    <style>
+      :root {
+        --bg: #0b1020;
+        --surface: #131a2e;
+        --border: #24304d;
+        --text: #e2e8f0;
+        --muted: #94a3b8;
+        --accent: #6366f1;
+        --ok: #10b981;
+        --warn: #f59e0b;
+        --err: #ef4444;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        padding: 32px 20px;
+      }
+      .container { max-width: 920px; margin: 0 auto; }
+      h1 { margin: 0 0 6px; font-size: 24px; }
+      p.sub { margin: 0 0 24px; color: var(--muted); font-size: 14px; }
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 20px;
+        margin-bottom: 20px;
+      }
+      .toolbar { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
+      button {
+        background: var(--accent);
+        color: #fff;
+        border: 0;
+        border-radius: 8px;
+        padding: 9px 14px;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      button.secondary { background: #1e293b; border: 1px solid var(--border); }
+      button:disabled { opacity: 0.5; cursor: not-allowed; }
+      table { width: 100%; border-collapse: collapse; font-size: 13px; }
+      th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); }
+      th { color: var(--muted); font-weight: 600; }
+      .badge {
+        display: inline-block;
+        padding: 3px 8px;
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 600;
+      }
+      .badge.ok { background: rgba(16,185,129,.15); color: var(--ok); }
+      .badge.missing { background: rgba(239,68,68,.15); color: var(--err); }
+      pre {
+        background: #070b16;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 12px;
+        font-size: 12px;
+        max-height: 280px;
+        overflow: auto;
+        white-space: pre-wrap;
+      }
+      .modal-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(0,0,0,.65);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+      }
+      .modal-backdrop.open { display: flex; }
+      .modal {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        max-width: 480px;
+        width: 100%;
+        padding: 20px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <h1>HangerClipboard — Windows Dev Environment Setup</h1>
+      <p class="sub" id="sysInfo">Detecting system environment...</p>
+
+      <div class="card">
+        <div class="toolbar">
+          <button onclick="openApproval(['all'])">Install All Missing</button>
+          <button class="secondary" onclick="installSelected()">Install Selected</button>
+          <button class="secondary" onclick="loadEnv()">Recheck</button>
+          <button class="secondary" onclick="loadLogs()">View Logs</button>
+          <button class="secondary" id="retryBtn" onclick="retryFailed()" disabled>Retry Failed</button>
+        </div>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Select</th>
+              <th>Component</th>
+              <th>Status</th>
+              <th>Version / Details</th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+
+      <div class="card" id="logsCard" style="display:none;">
+        <h3 style="margin-top:0;">Setup Logs</h3>
+        <pre id="logsOut"></pre>
+      </div>
+    </div>
+
+    <div class="modal-backdrop" id="modal">
+      <div class="modal">
+        <h3 style="margin-top:0;">Confirm System Installation</h3>
+        <p style="font-size:13px; color:var(--muted);">
+          The following official installers will be downloaded, Authenticode-verified, and executed:
+        </p>
+        <ul id="modalList" style="font-size:13px;"></ul>
+        <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:16px;">
+          <button class="secondary" onclick="closeModal()">Cancel</button>
+          <button onclick="confirmInstall()">Approve &amp; Install</button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      let pendingComponents = [];
+      let failedComponents = [];
+
+      const installableMap = {
+        rustc: "rust",
+        rustup: "rust",
+        cargo: "rust",
+        msvc: "msvc",
+        winSdk: "msvc",
+        webview2: "webview2",
+      };
+
+      async function loadEnv() {
+        const res = await fetch("/api/env");
+        const data = await res.json();
+        if (data.system) {
+          document.getElementById("sysInfo").textContent =
+            `${data.system.osName} (${data.system.architecture}) — Checked ${new Date(data.timestamp).toLocaleTimeString()}`;
+        }
+        const tbody = document.getElementById("rows");
+        tbody.innerHTML = "";
+        for (const [key, info] of Object.entries(data.components || {})) {
+          const tr = document.createElement("tr");
+          const canInstall = Boolean(installableMap[key]);
+          const installed = Boolean(info.installed);
+          tr.innerHTML = `
+            <td>${canInstall ? `<input type="checkbox" value="${installableMap[key]}" ${installed ? "" : "checked"}>` : ""}</td>
+            <td><strong>${key}</strong></td>
+            <td><span class="badge ${installed ? "ok" : "missing"}">${installed ? "Installed" : "Missing"}</span></td>
+            <td>${info.version || info.declaredVersion || info.path || "—"}</td>
+          `;
+          tbody.appendChild(tr);
+        }
+      }
+
+      function installSelected() {
+        const checked = [...document.querySelectorAll("#rows input[type=checkbox]:checked")].map((el) => el.value);
+        const unique = [...new Set(checked)];
+        if (unique.length === 0) return alert("Select at least one component.");
+        openApproval(unique);
+      }
+
+      function openApproval(components) {
+        pendingComponents = components;
+        const list = document.getElementById("modalList");
+        list.innerHTML = components.map((c) => `<li><code>${c}</code></li>`).join("");
+        document.getElementById("modal").classList.add("open");
+      }
+
+      function closeModal() {
+        document.getElementById("modal").classList.remove("open");
+      }
+
+      async function confirmInstall() {
+        closeModal();
+        const res = await fetch("/api/install", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ components: pendingComponents, approved: true }),
+        });
+        const data = await res.json();
+        failedComponents = (data.results || []).filter((r) => !r.ok).map((r) => r.component);
+        document.getElementById("retryBtn").disabled = failedComponents.length === 0;
+        await loadEnv();
+        await loadLogs();
+      }
+
+      function retryFailed() {
+        if (failedComponents.length > 0) openApproval(failedComponents);
+      }
+
+      async function loadLogs() {
+        const res = await fetch("/api/logs");
+        const data = await res.json();
+        document.getElementById("logsCard").style.display = "block";
+        document.getElementById("logsOut").textContent =
+          (data.files || []).map((f) => `=== ${f.name} ===\n${f.content}`).join("\n\n") || "No logs yet.";
+      }
+
+      loadEnv();
+    </script>
+  </body>
+</html>
