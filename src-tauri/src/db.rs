@@ -229,7 +229,7 @@ impl Database {
     pub fn insert_or_bump_item(&self, item: NewClipboardItem) -> DbResult<ClipboardItem> {
         let hash = Self::compute_hash(&item);
         let now = Utc::now().to_rfc3339();
-        let top_pos = self.max_position() + 1.0;
+        let top_pos = self.max_position()? + 1.0;
 
         let existing_id: Option<String> = self
             .conn
@@ -479,7 +479,7 @@ impl Database {
             }
             (None, Some(n)) => n + 1.0,
             (Some(p), None) => p - 1.0,
-            (None, None) => self.max_position() + 1.0,
+            (None, None) => self.max_position()? + 1.0,
         };
 
         self.reorder_item(id, new_pos)
