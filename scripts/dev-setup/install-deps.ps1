@@ -45,11 +45,27 @@ function Test-IsAdmin {
 function Invoke-VerifiedDownload {
     param(
         [string]$Url,
-        [string]$OutFile
+        [string]$OutFile,
+        [string]$Sha256Url = ""
     )
     Write-Log "Downloading $Url -> $OutFile"
     [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
     Invoke-WebRequest -Uri $Url -OutFile $OutFile -UseBasicParsing
+
+    if ($Sha256Url) {
+        $resp = Invoke-WebRequest -Uri $Sha256Url -UseBasicParsing
+        $rawText = if ($resp.Content -is [byte[]]) { [System.Text.Encoding]::UTF8.GetString($resp.Content) } else { [string]$resp.Content }
+        $expectedRaw = $rawText.Trim()
+        $expectedHash = ($expectedRaw -split '\s+')[0].ToUpperInvariant()
+        $actualHash = (Get-FileHash -Path $OutFile -Algorithm SHA256).Hash.ToUpperInvariant()
+        if ($actualHash -ne $expectedHash) {
+            Write-Log "SHA-256 mismatch for $OutFile (Expected: $expectedHash, Actual: $actualHash)" "ERROR"
+            Remove-Item -Path $OutFile -Force -ErrorAction SilentlyContinue
+            throw "SHA-256 verification failed for $OutFile"
+        }
+        Write-Log "Verified SHA-256 checksum: $actualHash"
+        return
+    }
 
     $sig = Get-AuthenticodeSignature -FilePath $OutFile
     if ($sig.Status -ne "Valid") {
@@ -63,7 +79,7 @@ function Invoke-VerifiedDownload {
 function Install-Rust {
     Write-Log "Starting Rust (rustup) installation..."
     $rustupExe = Join-Path $env:TEMP "rustup-init.exe"
-    Invoke-VerifiedDownload -Url "https://win.rustup.rs/x86_64" -OutFile $rustupExe
+    Invoke-VerifiedDownload -Url "https://static.rust-lang.org/rustup/dist/x86_64-pc-windows-msvc/rustup-init.exe" -OutFile $rustupExe -Sha256Url "https://static.rust-lang.org/rustup/dist/x86_64-pc-windows-msvc/rustup-init.exe.sha256"
     $proc = Start-Process -FilePath $rustupExe -ArgumentList "-y", "--default-toolchain", "stable" -Wait -PassThru -NoNewWindow
     Remove-Item -Path $rustupExe -Force -ErrorAction SilentlyContinue
     if ($proc.ExitCode -ne 0) {
