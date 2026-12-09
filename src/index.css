@@ -1,0 +1,82 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --bg-canvas: #f1f5f9;
+    --bg-surface: rgba(255, 255, 255, 0.78);
+    --bg-card: #ffffff;
+    --border-subtle: rgba(148, 163, 184, 0.35);
+    --text-primary: #0f172a;
+    --text-secondary: #475569;
+    --cord-color: #94a3b8;
+  }
+
+  .dark {
+    --bg-canvas: #070d1a;
+    --bg-surface: rgba(15, 23, 42, 0.72);
+    --bg-card: #0f172a;
+    --border-subtle: rgba(56, 189, 248, 0.16);
+    --text-primary: #f8fafc;
+    --text-secondary: #94a3b8;
+    --cord-color: #475569;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+}
+
+.glass-panel {
+  background: var(--bg-surface);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--border-subtle);
+}
+
+.clothesline-cord-horizontal {
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    var(--cord-color) 42%,
+    rgba(255, 255, 255, 0.35) 50%,
+    var(--cord-color) 58%,
+    transparent 100%
+  );
+}
+
+.clothesline-cord-vertical {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    var(--cord-color) 42%,
+    rgba(255, 255, 255, 0.35) 50%,
+    var(--cord-color) 58%,
+    transparent 100%
+  );
+}
+
+/* Custom sleek scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.35);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.6);
+}
